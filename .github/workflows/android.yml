@@ -1,0 +1,24 @@
+name: Build mobile and TV APKs
+on:
+  workflow_dispatch:
+  push:
+    paths: ['Dial-Android.zip', '.github/workflows/android.yml']
+permissions:
+  contents: read
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.9'}
+      - run: unzip -q Dial-Android.zip && gradle :native:assembleDebug --max-workers=2
+      - run: |
+          cp native/build/outputs/apk/mobile/debug/*.apk Mobile.apk
+          cp native/build/outputs/apk/television/debug/*.apk AndroidTV.apk
+          for apk in Mobile.apk AndroidTV.apk; do "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"; done
+      - uses: actions/upload-artifact@v4
+        with: {name: Dial-Android, path: '*.apk'}
